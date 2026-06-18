@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚡ Reflejos Caóticos</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Barlow:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow: #FFE600;
+    --cyan: #00F5FF;
+    --magenta: #FF006E;
+    --green: #39FF14;
+    --bg: #080808;
+    --card: #111111;
+    --text: #F0F0F0;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100dvh;
+    overflow: hidden;
+    user-select: none;
+  }
+  .pixel { font-family: 'Press Start 2P', monospace; }
+  .screen { display:none; flex-direction:column; align-items:center; justify-content:center; min-height:100dvh; padding:24px; text-align:center; gap:20px; }
+  .screen.active { display:flex; }
+
+  .logo { font-size:clamp(18px,5vw,28px); color:var(--yellow); text-shadow:0 0 20px var(--yellow),0 0 40px var(--yellow); line-height:1.4; }
+  .logo span { color:var(--cyan); }
+  .tagline { font-size:14px; color:#888; letter-spacing:2px; text-transform:uppercase; }
+  .btn {
+    background:var(--yellow); color:#000; border:none; padding:18px 40px;
+    font-family:'Press Start 2P',monospace; font-size:12px; cursor:pointer;
+    clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+    transition:transform 0.1s; width:100%; max-width:320px;
+  }
+  .btn:active { transform:scale(0.95); }
+  .btn.cyan { background:var(--cyan); }
+  .btn.magenta { background:var(--magenta); color:#fff; }
+  .btn.ghost { background:transparent; border:2px solid #444; color:#888; font-size:10px; }
+  .btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+  .input-field {
+    background:var(--card); border:2px solid var(--yellow); color:var(--text);
+    padding:16px 20px; font-family:'Barlow',sans-serif; font-size:20px; font-weight:700;
+    width:100%; max-width:320px; text-align:center; outline:none; letter-spacing:2px;
+  }
+  .input-field::placeholder { color:#444; }
+  .label { font-size:11px; color:#888; letter-spacing:2px; text-transform:uppercase; }
+
+  .room-code-display {
+    font-size:clamp(32px,10vw,56px); font-family:'Press Start 2P',monospace;
+    color:var(--yellow); letter-spacing:8px; text-shadow:0 0 20px var(--yellow);
+    padding:20px; border:3px solid var(--yellow); width:100%; max-width:320px;
+  }
+  .player-list { width:100%; max-width:360px; display:flex; flex-direction:column; gap:10px; }
+  .player-item {
+    background:var(--card); border-left:4px solid var(--cyan);
+    padding:14px 18px; font-size:16px; font-weight:700; display:flex; align-items:center; gap:12px;
+  }
+  .player-dot { width:10px; height:10px; background:var(--green); border-radius:50%; box-shadow:0 0 8px var(--green); }
+  .waiting-text { font-size:11px; color:#555; letter-spacing:2px; animation:blink 1.2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  #screen-countdown { background:var(--bg); }
+  .countdown-num { font-family:'Press Start 2P',monospace; font-size:clamp(80px,25vw,140px); line-height:1; animation:popIn 0.5s cubic-bezier(0.36,0.07,0.19,0.97); }
+  @keyframes popIn { 0%{transform:scale(0.3);opacity:0} 70%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1} }
+  .countdown-label { font-size:12px; letter-spacing:4px; color:#666; text-transform:uppercase; margin-top:12px; }
+
+  #screen-game { padding:0; justify-content:flex-start; }
+  .game-header { width:100%; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; background:rgba(0,0,0,0.8); border-bottom:2px solid #222; }
+  .game-title-small { font-size:9px; color:#666; letter-spacing:2px; }
+  .score-badge { font-family:'Press Start 2P',monospace; font-size:14px; color:var(--yellow); }
+  .timer-bar-wrap { width:100%; height:8px; background:#1a1a1a; }
+  .timer-bar { height:100%; background:var(--yellow); transition:width 0.1s linear; width:100%; }
+  .minigame-area { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; gap:24px; width:100%; }
+  .mg-instruction { font-size:clamp(16px,4vw,22px); font-weight:900; line-height:1.3; max-width:340px; }
+  .mg-big-target { font-size:clamp(60px,20vw,100px); line-height:1; animation:floatAnim 2s ease-in-out infinite; }
+  @keyframes floatAnim { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+  .tap-btn { width:clamp(160px,45vw,220px); height:clamp(160px,45vw,220px); border-radius:50%; border:none; cursor:pointer; font-family:'Press Start 2P',monospace; font-size:13px; display:flex; align-items:center; justify-content:center; transition:transform 0.08s; box-shadow:0 0 40px currentColor; }
+  .tap-btn:active { transform:scale(0.88); }
+
+  .color-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; width:100%; max-width:340px; }
+  .color-option { height:100px; border:none; cursor:pointer; border-radius:4px; font-family:'Press Start 2P',monospace; font-size:10px; font-weight:bold; transition:transform 0.08s; }
+  .color-option:active { transform:scale(0.93); }
+
+  .type-word { font-family:'Press Start 2P',monospace; font-size:clamp(22px,7vw,34px); color:var(--yellow); letter-spacing:6px; margin-bottom:8px; }
+  .type-input { background:#111; border:3px solid var(--yellow); color:var(--text); padding:16px; font-family:'Barlow',sans-serif; font-weight:900; font-size:22px; width:100%; max-width:320px; text-align:center; outline:none; text-transform:uppercase; letter-spacing:4px; }
+
+  .shake-display { font-family:'Press Start 2P',monospace; font-size:clamp(40px,12vw,70px); color:var(--magenta); text-shadow:0 0 20px var(--magenta); }
+  .shake-hint { font-size:12px; color:#888; letter-spacing:2px; }
+
+  .flash-overlay { position:fixed; inset:0; z-index:999; display:flex; align-items:center; justify-content:center; font-family:'Press Start 2P',monospace; font-size:clamp(24px,8vw,40px); opacity:0; pointer-events:none; transition:opacity 0.15s; }
+  .flash-overlay.show { opacity:1; }
+  .penalty-flash { position:fixed; inset:0; background:rgba(255,0,110,0.35); z-index:998; pointer-events:none; opacity:0; transition:opacity 0.15s; }
+  .penalty-flash.show { opacity:1; }
+
+  #screen-scoreboard { gap:16px; }
+  .score-list { width:100%; max-width:360px; display:flex; flex-direction:column; gap:8px; }
+  .score-item { background:var(--card); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .score-rank { font-family:'Press Start 2P',monospace; font-size:11px; color:#555; min-width:24px; }
+  .score-name { font-size:16px; font-weight:900; flex:1; text-align:left; }
+  .score-pts { font-family:'Press Start 2P',monospace; font-size:14px; color:var(--yellow); }
+  .score-item.first { border-left:4px solid var(--yellow); }
+  .score-item.second { border-left:4px solid #aaa; }
+  .score-item.third { border-left:4px solid #cd7f32; }
+
+  #screen-winner { gap:20px; }
+  .winner-crown { font-size:70px; animation:bounce 0.6s infinite alternate; }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-12px)} }
+  .winner-name { font-family:'Press Start 2P',monospace; font-size:clamp(18px,5vw,26px); color:var(--yellow); text-shadow:0 0 20px var(--yellow); }
+  .confetti-wrap { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
+  .confetti-piece { position:absolute; width:8px; height:8px; top:-10px; animation:confettiFall linear infinite; }
+  @keyframes confettiFall { to { transform:translateY(110vh) rotate(720deg); } }
+
+  .round-dots { display:flex; gap:10px; }
+  .round-dot { width:12px; height:12px; border-radius:50%; background:#333; }
+  .round-dot.done { background:var(--green); box-shadow:0 0 8px var(--green); }
+  .round-dot.active { background:var(--yellow); box-shadow:0 0 10px var(--yellow); animation:blink 0.8s infinite; }
+
+  .code-input { background:var(--card); border:3px solid var(--cyan); color:var(--text); padding:18px; font-family:'Press Start 2P',monospace; font-size:22px; width:100%; max-width:320px; text-align:center; outline:none; letter-spacing:8px; text-transform:uppercase; }
+  .mg-set-label { font-size:9px; color:#555; letter-spacing:3px; text-transform:uppercase; }
+  .error-msg { font-size:12px; color:var(--magenta); letter-spacing:1px; min-height:18px; }
+  .conn-status { font-size:9px; color:#444; letter-spacing:2px; position:fixed; bottom:12px; right:16px; }
+
+  /* CHAT */
+  .chat-toggle-btn {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--magenta);
+    border: none;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(255,0,110,0.6);
+    z-index: 500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .chat-toggle-btn.visible { display: flex; }
+  .chat-toggle-btn .chat-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--yellow);
+    color: #000;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+  .chat-toggle-btn .chat-badge.show { display: flex; }
+
+  .chat-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60vh;
+    max-height: 460px;
+    background: #0c0c0c;
+    border-top: 3px solid var(--magenta);
+    z-index: 600;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 0.25s ease-out;
+  }
+  .chat-panel.open { transform: translateY(0); }
+
+  .chat-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #222;
+  }
+  .chat-header-title { font-family:'Press Start 2P',monospace; font-size:11px; color:var(--magenta); }
+  .chat-close-btn { background:none; border:none; color:#666; font-size:22px; cursor:pointer; line-height:1; padding:4px 8px; }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chat-msg { display:flex; flex-direction:column; gap:2px; max-width:80%; }
+  .chat-msg.mine { align-self: flex-end; align-items: flex-end; }
+  .chat-msg-name { font-size:10px; color:#666; letter-spacing:1px; padding:0 4px; }
+  .chat-msg-bubble {
+    background: #1a1a1a;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    word-break: break-word;
+    border-bottom-left-radius: 4px;
+  }
+  .chat-msg.mine .chat-msg-bubble {
+    background: var(--magenta);
+    color: #fff;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 4px;
+  }
+  .chat-msg-system {
+    align-self: center;
+    font-size: 11px;
+    color: #555;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    background: #161616;
+    border-radius: 10px;
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 2px solid #222;
+    background: #0c0c0c;
+  }
+  .chat-input {
+    flex: 1;
+    background: #1a1a1a;
+    border: 2px solid #333;
+    color: var(--text);
+    padding: 12px 14px;
+    font-family: 'Barlow', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 20px;
+    outline: none;
+  }
+  .chat-input:focus { border-color: var(--magenta); }
+  .chat-send-btn {
+    background: var(--magenta);
+    border: none;
+    color: #fff;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .chat-send-btn:active { transform: scale(0.92); }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flashOverlay"></div>
+<div class="penalty-flash" id="penaltyFlash"></div>
+<div class="confetti-wrap" id="confettiWrap"></div>
+<div class="conn-status" id="connStatus">⬤ CONECTANDO</div>
+
+<!-- CHAT -->
+<button class="chat-toggle-btn" id="chatToggleBtn" onclick="toggleChat()">
+  💬
+  <div class="chat-badge" id="chatBadge">0</div>
+</button>
+<div class="chat-panel" id="chatPanel">
+  <div class="chat-header">
+    <div class="chat-header-title">💬 CHAT</div>
+    <button class="chat-close-btn" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chatInput" placeholder="Escribe algo..." maxlength="200" autocomplete="off" autocorrect="off">
+    <button class="chat-send-btn" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="pixel logo">⚡ REFLEJOS<br><span>CAÓTICOS</span></div>
+  <div class="tagline">3 jugadores · 3 rondas · 1 ganador</div>
+  <button class="btn" onclick="showScreen('create')">CREAR SALA</button>
+  <button class="btn cyan" onclick="showScreen('join')">UNIRSE A SALA</button>
+</div>
+
+<!-- CREATE -->
+<div class="screen" id="screen-create">
+  <div class="pixel logo" style="font-size:14px;color:var(--cyan)">NUEVA SALA</div>
+  <div class="label">TU NOMBRE</div>
+  <input class="input-field" id="createName" maxlength="12" placeholder="JUGADOR 1" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div class="error-msg" id="createError"></div>
+  <button class="btn" onclick="createRoom()">CREAR ⚡</button>
+  <button class="btn ghost" onclick="showScreen('home')">← ATRÁS</button>
+</div>
+
+<!-- JOIN -->
+<div class="screen" id="screen-join">
+  <div class="pixel logo" style="font-size:14px;color:var(--cyan)">UNIRSE</div>
+  <div class="label">TU NOMBRE</div>
+  <input class="input-field" id="joinName" maxlength="12" placeholder="JUGADOR 2" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div class="label" style="margin-top:8px">CÓDIGO DE SALA</div>
+  <input class="code-input" id="joinCode" maxlength="4" placeholder="XXXX" autocomplete="off" autocorrect="off" spellcheck="false" oninput="this.value=this.value.toUpperCase()">
+  <div class="error-msg" id="joinError"></div>
+  <button class="btn cyan" onclick="joinRoom()">ENTRAR ⚡</button>
+  <button class="btn ghost" onclick="showScreen('home')">← ATRÁS</button>
+</div>
+
+<!-- LOBBY HOST -->
+<div class="screen" id="screen-lobby-host">
+  <div class="pixel logo" style="font-size:12px;color:#888">CÓDIGO DE SALA</div>
+  <div class="room-code-display" id="displayRoomCode">----</div>
+  <div class="label">Comparte este código con tus amigos</div>
+  <div class="player-list" id="playerListHost"></div>
+  <div class="waiting-text" id="waitingText">ESPERANDO JUGADORES...</div>
+  <button class="btn" id="startBtn" style="display:none" onclick="hostStartGame()">¡EMPEZAR! ⚡</button>
+  <button class="btn ghost" onclick="leaveRoom()">SALIR</button>
+</div>
+
+<!-- LOBBY GUEST -->
+<div class="screen" id="screen-lobby-guest">
+  <div class="pixel logo" style="font-size:12px;color:#888">SALA</div>
+  <div class="room-code-display" id="displayRoomCodeGuest">----</div>
+  <div class="player-list" id="playerListGuest"></div>
+  <div class="waiting-text">ESPERANDO AL HOST...</div>
+  <button class="btn ghost" onclick="leaveRoom()">SALIR</button>
+</div>
+
+<!-- COUNTDOWN -->
+<div class="screen" id="screen-countdown">
+  <div class="label countdown-label" id="countdownLabel">PREPÁRATE</div>
+  <div class="countdown-num pixel" id="countdownNum" style="color:var(--yellow)">3</div>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="screen-game">
+  <div class="game-header">
+    <div>
+      <div class="game-title-small pixel" id="gameRoundLabel">RONDA 1/3</div>
+      <div class="mg-set-label" id="gameMgLabel"></div>
+    </div>
+    <div class="round-dots" id="roundDots"></div>
+    <div class="score-badge" id="liveScore">0 PTS</div>
+  </div>
+  <div class="timer-bar-wrap"><div class="timer-bar" id="timerBar"></div></div>
+  <div class="minigame-area" id="minigameArea"></div>
+</div>
+
+<!-- SCOREBOARD -->
+<div class="screen" id="screen-scoreboard">
+  <div class="pixel" style="font-size:13px;color:var(--cyan)" id="scoreboardTitle">FIN DE RONDA</div>
+  <div class="score-list" id="scoreList"></div>
+  <div class="waiting-text" id="scoreWaiting">Esperando...</div>
+  <button class="btn" id="scoreNextBtn" style="display:none">SIGUIENTE ⚡</button>
+</div>
+
+<!-- WINNER -->
+<div class="screen" id="screen-winner">
+  <div class="winner-crown">👑</div>
+  <div class="pixel" style="font-size:9px;color:#888">GANADOR</div>
+  <div class="winner-name" id="winnerName">---</div>
+  <div class="score-list" id="finalScoreList" style="margin-top:8px"></div>
+  <button class="btn" style="margin-top:16px" onclick="playAgain()">JUGAR DE NUEVO</button>
+  <button class="btn ghost" onclick="goHome()">INICIO</button>
+</div>
+
+<script>
+// ========== STATE ==========
+const ROUNDS = 3;
+const ROUND_DURATION = 12000;
+const MINIGAME_LABELS = { tap:'👆 TAP RÁPIDO', color:'🎨 ELIGE EL COLOR', type:'⌨️ ESCRIBE RÁPIDO', shake:'📳 ¡AGITA!', memory:'🧠 MEMORIA' };
+
+let ws = null;
+let myId = '';
+let myName = '';
+let isHost = false;
+let myScore = 0;
+let currentRound = 0;
+let currentMg = '';
+let roomData = null;
+let roundTimer = null;
+let timerInterval = null;
+let roundSubmitted = false;
+let shakeCount = 0;
+
+// ========== WEBSOCKET ==========
+function genId() { return Math.random().toString(36).substr(2,9); }
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+
+  ws.onopen = () => {
+    document.getElementById('connStatus').textContent = '⬤ ONLINE';
+    document.getElementById('connStatus').style.color = '#39FF14';
+  };
+  ws.onclose = () => {
+    document.getElementById('connStatus').textContent = '⬤ OFFLINE';
+    document.getElementById('connStatus').style.color = '#FF006E';
+    setTimeout(connect, 2000);
+  };
+  ws.onerror = () => {};
+  ws.onmessage = (e) => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch(err) { return; }
+    handleMessage(msg);
+  };
+}
+
+function send(obj) {
+  if(ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+}
+
+function handleMessage(msg) {
+  switch(msg.type) {
+    case 'created':
+      roomData = msg.room;
+      document.getElementById('displayRoomCode').textContent = roomData.code;
+      renderPlayerList('playerListHost', roomData);
+      showScreen('lobby-host');
+      updateStartBtn();
+      break;
+
+    case 'joined':
+      roomData = msg.room;
+      document.getElementById('displayRoomCodeGuest').textContent = roomData.code;
+      renderPlayerList('playerListGuest', roomData);
+      showScreen('lobby-guest');
+      break;
+
+    case 'error':
+      document.getElementById('joinError').textContent = msg.msg;
+      document.getElementById('createError').textContent = msg.msg;
+      break;
+
+    case 'room_update':
+      roomData = msg.room;
+      renderPlayerList('playerListHost', roomData);
+      renderPlayerList('playerListGuest', roomData);
+      updateStartBtn();
+      break;
+
+    case 'start_game':
+      roomData = msg.room;
+      currentRound = 0;
+      myScore = 0;
+      startCountdown();
+      break;
+
+    case 'next_round':
+      roomData = msg.room;
+      currentRound = msg.room.round;
+      startCountdown();
+      break;
+
+    case 'score_update':
+      // update live scores display if needed
+      if(msg.playerId === myId) {
+        myScore = msg.pts + (myScore); // pts already added server-side
+      }
+      // find our own score from scores array
+      const me = msg.scores.find(s=>s.id===myId);
+      if(me) { myScore = me.score; document.getElementById('liveScore').textContent = myScore+' PTS'; }
+      break;
+
+    case 'round_end':
+      clearTimeout(roundTimer);
+      clearInterval(timerInterval);
+      showScoreboard(msg.scores, msg.round);
+      break;
+
+    case 'show_winner':
+      showWinner(msg.scores);
+      break;
+
+    case 'play_again':
+      roomData = msg.room;
+      myScore = 0;
+      currentRound = 0;
+      if(isHost) {
+        renderPlayerList('playerListHost', roomData);
+        showScreen('lobby-host');
+        updateStartBtn();
+      } else {
+        renderPlayerList('playerListGuest', roomData);
+        showScreen('lobby-guest');
+      }
+      break;
+
+    case 'chat_message':
+      addChatMessage({ name: msg.name, text: msg.text, mine: msg.id === myId });
+      break;
+
+    case 'system_message':
+      addChatSystemMessage(msg.text);
+      break;
+  }
+}
+
+// ========== UI ==========
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const t = document.getElementById('screen-'+id);
+  if(t) t.classList.add('active');
+  updateChatVisibility(id);
+}
+
+function flash(text, color='#FFE600', bg='rgba(0,0,0,0.85)') {
+  const el = document.getElementById('flashOverlay');
+  el.textContent = text;
+  el.style.background = bg;
+  el.style.color = color;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 700);
+}
+function penaltyFlash() {
+  const el = document.getElementById('penaltyFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 400);
+}
+
+function renderPlayerList(listId, room) {
+  const el = document.getElementById(listId);
+  if(!el) return;
+  el.innerHTML = (room.players||[]).map(p=>`
+    <div class="player-item">
+      <div class="player-dot"></div>
+      <span>${p.name}${p.id===room.host?' 👑':''}</span>
+    </div>
+  `).join('');
+}
+
+function updateStartBtn() {
+  if(!isHost) return;
+  const players = (roomData&&roomData.players)||[];
+  const btn = document.getElementById('startBtn');
+  const wt = document.getElementById('waitingText');
+  if(players.length >= 2) {
+    btn.style.display = 'block';
+    wt.textContent = `${players.length} jugadores listos ✓`;
+  } else {
+    btn.style.display = 'none';
+    wt.textContent = 'ESPERANDO JUGADORES...';
+  }
+}
+
+// ========== ROOM ACTIONS ==========
+function createRoom() {
+  myId = genId();
+  myName = (document.getElementById('createName').value.trim().toUpperCase() || 'PLAYER1').substring(0,12);
+  isHost = true;
+  send({ type:'create', id:myId, name:myName });
+}
+
+function joinRoom() {
+  const code = document.getElementById('joinCode').value.trim().toUpperCase();
+  myName = (document.getElementById('joinName').value.trim().toUpperCase() || 'PLAYER2').substring(0,12);
+  myId = genId();
+  isHost = false;
+  if(code.length < 4) { document.getElementById('joinError').textContent = 'Introduce un código de 4 letras'; return; }
+  send({ type:'join', id:myId, name:myName, code });
+}
+
+function leaveRoom() {
+  clearTimeout(roundTimer);
+  clearInterval(timerInterval);
+  showScreen('home');
+}
+
+function hostStartGame() {
+  send({ type:'start' });
+}
+
+function playAgain() {
+  if(isHost) send({ type:'play_again' });
+}
+
+function goHome() {
+  leaveRoom();
+}
+
+// ========== COUNTDOWN ==========
+function startCountdown() {
+  showScreen('countdown');
+  let n = 3;
+  const colors = ['var(--yellow)','var(--cyan)','var(--magenta)'];
+  const numEl = document.getElementById('countdownNum');
+  numEl.textContent = n;
+  numEl.style.color = 'var(--yellow)';
+  document.getElementById('countdownLabel').textContent = 'PREPÁRATE';
+
+  const iv = setInterval(()=>{
+    n--;
+    if(n > 0) {
+      numEl.textContent = n;
+      numEl.style.color = colors[3-n] || 'var(--yellow)';
+    } else {
+      numEl.textContent = '¡YA!';
+      numEl.style.color = 'var(--green)';
+      clearInterval(iv);
+      setTimeout(startRound, 600);
+    }
+  }, 900);
+}
+
+// ========== ROUND ==========
+function startRound() {
+  roundSubmitted = false;
+  const mgType = (roomData && roomData.mgSequence) ? roomData.mgSequence[currentRound] : 'tap';
+  currentMg = mgType;
+
+  showScreen('game');
+  renderRoundDots(currentRound);
+  document.getElementById('gameRoundLabel').textContent = `RONDA ${currentRound+1}/${ROUNDS}`;
+  document.getElementById('liveScore').textContent = myScore+' PTS';
+  document.getElementById('gameMgLabel').textContent = MINIGAME_LABELS[mgType] || '';
+
+  buildMinigame(mgType);
+  startTimerBar(ROUND_DURATION, ()=>{
+    if(!roundSubmitted) submitScore(0);
+  });
+}
+
+function renderRoundDots(cur) {
+  document.getElementById('roundDots').innerHTML = Array.from({length:ROUNDS},(_,i)=>`
+    <div class="round-dot ${i<cur?'done':i===cur?'active':''}"></div>
+  `).join('');
+}
+
+function startTimerBar(duration, onEnd) {
+  const bar = document.getElementById('timerBar');
+  const start = Date.now();
+  bar.style.width = '100%';
+  bar.style.background = 'var(--yellow)';
+  clearTimeout(roundTimer); clearInterval(timerInterval);
+
+  timerInterval = setInterval(()=>{
+    const pct = 1-(Date.now()-start)/duration;
+    if(pct<=0){bar.style.width='0%';clearInterval(timerInterval);return;}
+    bar.style.width=(pct*100)+'%';
+    bar.style.background = pct<0.3?'var(--magenta)':pct<0.6?'var(--cyan)':'var(--yellow)';
+  }, 80);
+
+  roundTimer = setTimeout(()=>{clearInterval(timerInterval);onEnd();}, duration);
+}
+
+function getTimerPct() {
+  const bar = document.getElementById('timerBar');
+  return parseFloat(bar.style.width||'100')/100;
+}
+
+function submitScore(pts) {
+  if(roundSubmitted) return;
+  roundSubmitted = true;
+  clearTimeout(roundTimer); clearInterval(timerInterval);
+  document.getElementById('timerBar').style.width = '0%';
+  const area = document.getElementById('minigameArea');
+  if(area) area.style.pointerEvents = 'none';
+  document.getElementById('gameMgLabel').textContent = 'ESPERANDO OTROS...';
+  if(pts > 0) flash(`+${pts}`, 'var(--yellow)', 'rgba(0,0,0,0.85)');
+  send({ type:'submit_score', pts });
+}
+
+// ========== SCOREBOARD ==========
+function showScoreboard(scores, round) {
+  showScreen('scoreboard');
+  const sorted = [...scores].sort((a,b)=>b.score-a.score);
+  const classes = ['first','second','third'];
+  document.getElementById('scoreboardTitle').textContent = round+1>=ROUNDS ? '🏆 RESULTADO FINAL' : `FIN DE RONDA ${round+1}`;
+  document.getElementById('scoreList').innerHTML = sorted.map((s,i)=>`
+    <div class="score-item ${classes[i]||''}">
+      <div class="score-rank">#${i+1}</div>
+      <div class="score-name">${s.name}${s.id===myId?' 👤':''}</div>
+      <div class="score-pts">${s.score} PTS</div>
+    </div>
+  `).join('');
+
+  const btn = document.getElementById('scoreNextBtn');
+  const wt = document.getElementById('scoreWaiting');
+
+  if(round+1 >= ROUNDS) {
+    if(isHost) {
+      btn.style.display='block';
+      btn.textContent='VER GANADOR 🏆';
+      btn.onclick=()=>{ send({type:'show_winner'}); showWinner(sorted); };
+      wt.style.display='none';
+    } else {
+      wt.textContent='Esperando resultado final...';
+      btn.style.display='none';
+    }
+  } else {
+    if(isHost) {
+      btn.style.display='block';
+      btn.textContent='SIGUIENTE RONDA ⚡';
+      btn.onclick=()=>send({type:'next_round'});
+      wt.style.display='none';
+    } else {
+      wt.textContent='Esperando al host...';
+      btn.style.display='none';
+    }
+  }
+}
+
+function showWinner(scores) {
+  showScreen('winner');
+  const sorted = [...scores].sort((a,b)=>b.score-a.score);
+  document.getElementById('winnerName').textContent = sorted[0].name;
+  const classes=['first','second','third'];
+  document.getElementById('finalScoreList').innerHTML = sorted.map((s,i)=>`
+    <div class="score-item ${classes[i]||''}">
+      <div class="score-rank">#${i+1}</div>
+      <div class="score-name">${s.name}</div>
+      <div class="score-pts">${s.score} PTS</div>
+    </div>
+  `).join('');
+  spawnConfetti();
+}
+
+// ========== CONFETTI ==========
+function spawnConfetti() {
+  const wrap = document.getElementById('confettiWrap');
+  wrap.innerHTML='';
+  const colors=['#FFE600','#00F5FF','#FF006E','#39FF14','#fff'];
+  for(let i=0;i<50;i++){
+    const el=document.createElement('div');
+    el.className='confetti-piece';
+    el.style.left=Math.random()*100+'%';
+    el.style.background=colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDuration=(1.5+Math.random()*2)+'s';
+    el.style.animationDelay=(Math.random()*2)+'s';
+    el.style.borderRadius=Math.random()>.5?'50%':'0';
+    wrap.appendChild(el);
+  }
+  setTimeout(()=>wrap.innerHTML='',7000);
+}
+
+// ========== MINIGAMES ==========
+function buildMinigame(type) {
+  const area = document.getElementById('minigameArea');
+  area.innerHTML='';
+  area.style.pointerEvents='auto';
+  if(type==='tap') buildTap(area);
+  else if(type==='color') buildColor(area);
+  else if(type==='type') buildType(area);
+  else if(type==='shake') buildShake(area);
+  else if(type==='memory') buildMemory(area);
+}
+
+// TAP
+function buildTap(area) {
+  let taps=0; const goal=20;
+  const instr=document.createElement('div'); instr.className='mg-instruction';
+  instr.textContent=`¡Toca el botón ${goal} veces lo más rápido posible!`;
+  const counter=document.createElement('div');
+  counter.style.cssText='font-family:Press Start 2P,monospace;font-size:48px;color:var(--cyan);';
+  counter.textContent=`0/${goal}`;
+  const btn=document.createElement('button'); btn.className='tap-btn';
+  btn.style.cssText='background:var(--yellow);color:#000;'; btn.textContent='TAP!';
+  btn.addEventListener('click',()=>{
+    taps++;
+    counter.textContent=`${taps}/${goal}`;
+    if(taps>=goal){ const pts=Math.round(50+getTimerPct()*150); submitScore(pts); }
+  });
+  area.append(instr,counter,btn);
+}
+
+// COLOR
+const colorOptions=[
+  {name:'ROJO',hex:'#FF3333',color:'#fff'},
+  {name:'AZUL',hex:'#3366FF',color:'#fff'},
+  {name:'VERDE',hex:'#33CC55',color:'#000'},
+  {name:'AMARILLO',hex:'#FFE600',color:'#000'},
+  {name:'ROSA',hex:'#FF66CC',color:'#000'},
+  {name:'NARANJA',hex:'#FF8833',color:'#000'},
+];
+function buildColor(area) {
+  const targetIdx=Math.floor(Math.random()*colorOptions.length);
+  const target=colorOptions[targetIdx];
+  const others=colorOptions.filter((_,i)=>i!==targetIdx).sort(()=>Math.random()-0.5).slice(0,3);
+  const opts=[target,...others].sort(()=>Math.random()-0.5);
+  const instr=document.createElement('div'); instr.className='mg-instruction';
+  instr.innerHTML=`Toca el color<br><span style="color:${target.hex};font-size:1.3em;font-weight:900">${target.name}</span>`;
+  const grid=document.createElement('div'); grid.className='color-grid';
+  opts.forEach(opt=>{
+    const btn=document.createElement('button'); btn.className='color-option';
+    btn.style.background=opt.hex; btn.style.color=opt.color; btn.textContent=opt.name;
+    btn.addEventListener('click',()=>{
+      if(opt.name===target.name){ submitScore(Math.round(40+getTimerPct()*160)); }
+      else {
+        penaltyFlash(); flash('❌ -20','var(--magenta)','rgba(0,0,0,0.85)');
+        btn.style.opacity='0.3'; btn.disabled=true;
+      }
+    });
+    grid.appendChild(btn);
+  });
+  area.append(instr,grid);
+}
+
+// TYPE
+const typeWords=['CAOS','RÁPIDO','FUEGO','CHISPAS','LOCURA','FLASH','TURBO','BOOM','NEÓN','VIRUS'];
+function buildType(area) {
+  const word=typeWords[Math.floor(Math.random()*typeWords.length)];
+  const instr=document.createElement('div'); instr.className='mg-instruction';
+  instr.textContent='¡Escribe esta palabra exactamente!';
+  const display=document.createElement('div'); display.className='type-word'; display.textContent=word;
+  const input=document.createElement('input'); input.className='type-input';
+  input.placeholder='ESCRIBE AQUÍ'; input.autocomplete='off'; input.spellcheck=false;
+  let done=false;
+  input.addEventListener('input',()=>{
+    const v=input.value.toUpperCase().trim(); input.value=v;
+    if(v===word&&!done){ done=true; submitScore(Math.round(50+getTimerPct()*150)); }
+  });
+  area.append(instr,display,input);
+  setTimeout(()=>input.focus(),300);
+}
+
+// SHAKE
+function buildShake(area) {
+  shakeCount=0; const goal=30;
+  const instr=document.createElement('div'); instr.className='mg-instruction';
+  instr.textContent=`¡Agita el móvil ${goal} veces!`;
+  const counter=document.createElement('div'); counter.className='shake-display'; counter.textContent='0';
+  const hint=document.createElement('div'); hint.className='shake-hint'; hint.textContent='📳 AGITA EL MÓVIL';
+  const tapBtn=document.createElement('button'); tapBtn.className='tap-btn';
+  tapBtn.style.cssText='background:var(--magenta);color:#fff;width:140px;height:140px;font-size:10px;';
+  tapBtn.textContent='TAP\nSi no tienes sensor';
+  let done=false;
+  function countShake(){
+    if(done) return;
+    shakeCount++; counter.textContent=shakeCount;
+    if(shakeCount>=goal){ done=true; submitScore(Math.round(50+getTimerPct()*150)); }
+  }
+  tapBtn.addEventListener('click',countShake);
+  function handleMotion(e){
+    const acc=e.accelerationIncludingGravity; if(!acc) return;
+    if(window._lastAcc){
+      const d=Math.abs(acc.x-window._lastAcc.x)+Math.abs(acc.y-window._lastAcc.y)+Math.abs(acc.z-window._lastAcc.z);
+      if(d>18) countShake();
+    }
+    window._lastAcc={x:acc.x,y:acc.y,z:acc.z};
+  }
+  if(window.DeviceMotionEvent){
+    if(typeof DeviceMotionEvent.requestPermission==='function'){
+      DeviceMotionEvent.requestPermission().then(r=>{ if(r==='granted') window.addEventListener('devicemotion',handleMotion); });
+    } else { window.addEventListener('devicemotion',handleMotion); }
+  }
+  area.append(instr,counter,hint,tapBtn);
+}
+
+// MEMORY
+const memEmojis=['🔥','⚡','💥','🎯','🚀','💎','🌈','👾'];
+function buildMemory(area) {
+  let seq=[],playerSeq=[],phase='show';
+  for(let i=0;i<4;i++) seq.push(memEmojis[Math.floor(Math.random()*memEmojis.length)]);
+  const instr=document.createElement('div'); instr.className='mg-instruction'; instr.id='memInstr';
+  instr.textContent='¡Memoriza la secuencia!';
+  const display=document.createElement('div'); display.className='mg-big-target'; display.textContent='?';
+  const grid=document.createElement('div'); grid.className='color-grid'; grid.style.display='none';
+  memEmojis.slice(0,4).forEach(em=>{
+    const btn=document.createElement('button'); btn.className='color-option';
+    btn.style.cssText='background:#1a1a1a;font-size:36px;border:2px solid #333;'; btn.textContent=em;
+    btn.addEventListener('click',()=>{
+      if(phase!=='input') return;
+      playerSeq.push(em);
+      btn.style.background='#333'; setTimeout(()=>btn.style.background='#1a1a1a',200);
+      const idx=playerSeq.length-1;
+      if(em!==seq[idx]){ penaltyFlash(); flash('❌ ERROR','var(--magenta)','rgba(0,0,0,0.85)'); submitScore(0); return; }
+      if(playerSeq.length===seq.length){ submitScore(Math.round(60+getTimerPct()*140)); }
+    });
+    grid.appendChild(btn);
+  });
+  area.append(instr,display,grid);
+  let si=0;
+  function showNext(){
+    if(si>=seq.length){
+      display.textContent='?'; instr.textContent='¡Repite la secuencia!';
+      grid.style.display='grid'; display.style.display='none'; phase='input'; return;
+    }
+    display.textContent=seq[si]; si++;
+    setTimeout(()=>{ display.textContent=''; setTimeout(showNext,300); },700);
+  }
+  setTimeout(showNext,600);
+}
+
+// ========== CHAT ==========
+let chatOpen = false;
+let unreadCount = 0;
+const CHAT_VISIBLE_SCREENS = ['lobby-host','lobby-guest','scoreboard','winner'];
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chatPanel').classList.toggle('open', chatOpen);
+  if(chatOpen) {
+    unreadCount = 0;
+    updateChatBadge();
+    setTimeout(()=>document.getElementById('chatInput').focus(), 250);
+    scrollChatToBottom();
+  }
+}
+
+function updateChatVisibility(screenId) {
+  const btn = document.getElementById('chatToggleBtn');
+  const visible = CHAT_VISIBLE_SCREENS.includes(screenId);
+  btn.classList.toggle('visible', visible);
+  if(!visible) {
+    chatOpen = false;
+    document.getElementById('chatPanel').classList.remove('open');
+  }
+}
+
+function addChatMessage({ name, text, mine }) {
+  const wrap = document.getElementById('chatMessages');
+  const el = document.createElement('div');
+  el.className = 'chat-msg' + (mine ? ' mine' : '');
+  el.innerHTML = `
+    ${mine ? '' : `<div class="chat-msg-name">${escapeHtml(name)}</div>`}
+    <div class="chat-msg-bubble">${escapeHtml(text)}</div>
+  `;
+  wrap.appendChild(el);
+  scrollChatToBottom();
+  if(!chatOpen && !mine) {
+    unreadCount++;
+    updateChatBadge();
+  }
+}
+
+function addChatSystemMessage(text) {
+  const wrap = document.getElementById('chatMessages');
+  const el = document.createElement('div');
+  el.className = 'chat-msg-system';
+  el.textContent = text;
+  wrap.appendChild(el);
+  scrollChatToBottom();
+}
+
+function updateChatBadge() {
+  const badge = document.getElementById('chatBadge');
+  if(unreadCount > 0) {
+    badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+    badge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+  }
+}
+
+function scrollChatToBottom() {
+  const wrap = document.getElementById('chatMessages');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  send({ type:'chat_message', text });
+  input.value = '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('chatInput');
+  if(input) {
+    input.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter') { e.preventDefault(); sendChat(); }
+    });
+  }
+});
+
+// ========== INIT ==========
+connect();
+</script>
+</body>
+</html>
